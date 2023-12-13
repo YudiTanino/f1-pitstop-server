@@ -1,16 +1,35 @@
-tires = ['S', 'M', 'H']
+import sys
+import os
+from random import randint
 
-def callModel(model, track, tires_selected):
-    # https://onestopracing.com/how-many-laps-do-f1-tires-last/
-    # https://autoily.com/how-long-do-f1-tires-last/
-    # https://flowracers.com/blog/how-long-do-f1-tires-last/
-    tire_data = {'S': {'name': 'SOFT',   'durability': 10},
-                 'M': {'name': 'MEDIUM', 'durability': 20},
-                 'H': {'name': 'HARD',   'durability': 30}}
+model_path = os.path.join(os.path.dirname(__file__), '..', 'modeling')
+sys.path.append(model_path)
 
-    text = f'Using model "{model}" to predict the durability of the tires {tires_selected} at {track}\n'
-    for tire in tires_selected:
-        text += f'Tire {tire_data[tire]["name"]} should last {tire_data[tire]["durability"]} laps.\n'
-    return text
+from model import ModelRunner
 
-# print(callModel('Average', 'São Paulo', ['H', 'S', 'S', 'M']))
+# Available models: 
+#   - "equalSpacing" => runner.predict(22,"SOFT","equalSpacing",3)
+#   - "tyreLife" => runner.predict(22,"SOFT","tyreLife")
+
+def callModel(model, track, tire_selection, pit=0):
+    tire_types = {'S': 'SOFT',
+                  'M': 'MEDIUM',
+                  'H': 'HARD'}
+    model_types = {'Empty': 'equalSpacing',
+                   'Avarage': 'tyreLife'}
+
+    runner = ModelRunner(track)
+    pit_stops = []
+    text = f'\n\nUsing model "{model_types[model]}" to predict the durability of the tires {tire_selection} at {track}\n\n'
+
+    for tire in tire_selection:
+        current_tire = tire_types[tire]
+        pit_laps = runner.predict(pit, current_tire, modelSel=model_types[model], numberOfTyres=len(tire_selection))
+        pit = randint(pit_laps[0], pit_laps[1])
+        pit_stops.append(pit)
+        text += f'Tire {current_tire} should be changed on lap {pit}.\n'
+    print(text)
+    
+    return pit_stops
+
+callModel('Avarage', 'Monaco', ['H', 'S', 'S', 'M'])
