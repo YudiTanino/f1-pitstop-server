@@ -1,7 +1,7 @@
 import sys
 import os
 from random import randint
-
+from concurrent.futures import ThreadPoolExecutor
 model_path = os.path.join(os.path.dirname(__file__), '..', 'modeling')
 sys.path.append(model_path)
 
@@ -15,8 +15,8 @@ def callModel(model, track, tire_selection, pit=0):
     tire_types = {'S': 'SOFT',
                   'M': 'MEDIUM',
                   'H': 'HARD'}
-    model_types = {'Empty': 'equalSpacing',
-                   'Avarage': 'tyreLife'}
+    model_types = {'Equal Spacing': 'equalSpacing',
+                   'Tire Life': 'tyreLife'}
 
     runner = ModelRunner(track)
     pit_stops = []
@@ -32,4 +32,4 @@ def callModel(model, track, tire_selection, pit=0):
     
     return pit_stops
 
-callModel('Avarage', 'Monaco', ['H', 'S', 'S', 'M'])
+# callModel('Avarage', 'Monaco', ['H', 'S', 'S', 'M'])
