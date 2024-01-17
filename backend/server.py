@@ -40,9 +40,10 @@ def handle_client(conn, addr):
                     model_parameters = eval(msg)
 
                     # Run model
-                    pit_stops = call_model(model_parameters['model'],
-                                           model_parameters['track'],
+                    pit_stops = call_model(model_parameters['track'],
+                                           model_parameters['driver'],
                                            model_parameters['tire_selection'],
+                                           model_parameters['percent'],
                                            model_parameters['pit'])
                     
                     # Send results to client
@@ -57,6 +58,7 @@ def handle_client(conn, addr):
         except ConnectionResetError:
             print(f'[LOST CONNECTION] {addr}')
             break
+
     print(f'[ACTIVE CONNECTIONS] {threading.active_count()-2}')
     conn.close()
 

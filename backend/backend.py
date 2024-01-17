@@ -11,25 +11,24 @@ from model import ModelRunner
 #   - "equalSpacing" => runner.predict(22,"SOFT","equalSpacing",3)
 #   - "tyreLife" => runner.predict(22,"SOFT","tyreLife")
 
-def call_model(model, track, tire_selection, pit=0):
+#ver qndo passar a ultima volta
+
+def call_model(track, driver, tire_selection, percent, pit=0):
     tire_types = {'S': 'SOFT',
                   'M': 'MEDIUM',
                   'H': 'HARD'}
-    model_types = {'Equal Spacing': 'equalSpacing',
-                   'Tire Life': 'tyreLife'}
+    model = 'tyreLife'
 
-    runner = ModelRunner(track)
-    pit_stops = []
-    text = f'\n\nUsing model "{model_types[model]}" to predict the durability of the tires {tire_selection} at {track}\n\n'
+    runner = ModelRunner(track, percent)
+    text = f'\n\nUsing model "{model}" to predict the durability of the tires {tire_selection} at {track} for driver {driver}\n\n'
+    
+    tire_selection_names = list(map(lambda tire: tire_types[tire], tire_selection))
+    pit_laps = runner.predict(tire_selection_names, driver)
 
-    for tire in tire_selection:
-        current_tire = tire_types[tire]
-        pit_laps = runner.predict(pit, current_tire, modelSel=model_types[model], numberOfTyres=len(tire_selection))
-        pit = randint(pit_laps[0], pit_laps[1])
-        pit_stops.append(pit)
-        text += f'Tire {current_tire} should be changed on lap {pit}.\n'
+    for i in range(pit_laps):
+        text += f'Tire {tire_selection[i]} should be changed on lap {pit_laps[i]} to tire {tire_selection[i+1]}.\n'
     print(text)
     
-    return pit_stops
+    return pit_laps
 
 # callModel('Avarage', 'Monaco', ['H', 'S', 'S', 'M'])
