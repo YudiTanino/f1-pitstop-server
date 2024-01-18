@@ -9,11 +9,16 @@ sys.path.append(model_path)
 from model import ModelRunner
 
 def get_drivers():
-    return [ driver['Abbreviation'] for driver in fastf1._DRIVER_TEAM_MAPPING.values() ]
+    drivers_data = fastf1._DRIVER_TEAM_MAPPING.values()
+    drivers = [ driver['Abbreviation'] for driver in drivers_data ]
+    drivers.sort()
+    return drivers
 
 def get_tracks():
     total_laps = pd.read_pickle(f'{model_path}/model_total_laps.pkl')
-    return list(total_laps['Track'])
+    tracks = list(total_laps['Track'])
+    tracks.sort()
+    return tracks
 
 def get_total_laps(track):
     try:
@@ -25,15 +30,17 @@ def call_model(track, driver, tire_selection, percent, pit=0):
     tire_types = {'S': 'SOFT',
                   'M': 'MEDIUM',
                   'H': 'HARD'}
-    model = 'tyreLife'
+    tire_selection_names = list(
+        map(lambda tire: tire_types[tire], tire_selection)
+    )
 
     runner = ModelRunner(track, percent)
     last_lap = runner.getGPTotalLaps()
-    text = f'\n\nUsing model "{model}" to predict the durability of the tires {tire_selection} at {track} for driver {driver}\n\n'
-    
-    tire_selection_names = list(map(lambda tire: tire_types[tire], tire_selection))
+
     pit_laps = runner.predict(tire_selection_names, driver)
 
+    text = f'\n\nPredicting the durability of the tires {tire_selection} at {track} for driver {driver}\n\n'
+    
     for i, pit in enumerate(pit_laps):
         if pit < last_lap:
             text += f'Tire {tire_selection[i]} should be changed on lap {pit}/{last_lap} to tire {tire_selection[i+1]}.\n'

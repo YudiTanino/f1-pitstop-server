@@ -22,17 +22,7 @@ class Client():
     def __enter__(self):
         return self
 
-    # def call_model(self, track, driver, tire_selection, percent, pit=0):
-    # Os parâmetros doq ta comentado é oq vale.
-    # Esse de baixo é só pra n dar erro qndo testar
-    def call_model(self, model, track, tire_selection, pit=0):
-
-        ##########################################################
-        # VARIÁVEIS PRA TESTE. APAGAR QNDO IMPLEMENTADO FRONTEND #
-        driver = 'ALO'
-        percent = 70
-        ##########################################################
-
+    def call_model(self, track, driver, tire_selection, percent, pit=0):
         # Transform the parameters into a JSON and send as a string
         model_parameters = {
             'track': track,
