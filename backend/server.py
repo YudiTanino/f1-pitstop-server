@@ -1,5 +1,6 @@
 import socket
 import threading
+
 from backend import call_model
 
 # Connection constants
@@ -12,26 +13,58 @@ FORMAT = 'utf-8'
 
 # Default messages
 DISCONNECT_MESSAGE = '!DISCONNECT'
-CONFIRM_RECIEVED_MESSAGE = 'Message recieved. Waiting for the model to run.'.encode(FORMAT)
-CONFIRM_RECIEVED_MESSAGE_LENGTH = str(len(CONFIRM_RECIEVED_MESSAGE)).encode(FORMAT)
-CONFIRM_RECIEVED_MESSAGE_LENGTH += b' ' * (HEADER - len(CONFIRM_RECIEVED_MESSAGE_LENGTH))
+CONFIRM_RECIEVED_MESSAGE = 'Message recieved. Waiting for the model to run.'
 
-# Determine what to do after client comes
-def handle_client(conn, addr):
-    print(f'[NEW CLIENT] {addr} connected')
 
-    connected = True
-    while connected:
-        try:
-            # Get message
-            msg_length = conn.recv(HEADER).decode(FORMAT)
-            if msg_length:
-                msg = conn.recv(int(msg_length)).decode(FORMAT)
+class Server():
+
+    # Connect server
+    def __init__(self, host, port):
+        self.server = socket.socket()
+        self.server.bind((host, port))
+        print(f'[STARTING] Server is starting...')
+        self.connections = []
+
+        # Start listening to server
+        self.server.listen()
+        print(f'[LISTENING] Server is listening on {host}:{port}')
+
+    def __enter__(self):
+        return self
+    
+    def __exit__(self, exception_type, exception_value, exception_traceback):
+        for conn in self.connections:
+            conn.close()
+        self.server.close()
+
+    def send(self, conn, message):
+        msg = str(message).encode(FORMAT)
+        msg_length = str(len(msg)).encode(FORMAT)
+        msg_length += b' ' * (HEADER - len(msg_length))
+        conn.send(msg_length)
+        conn.send(msg)
+
+    def recieve(self, conn):
+        msg_length = conn.recv(HEADER).decode(FORMAT)
+        if msg_length is not None:
+            msg = conn.recv(int(msg_length)).decode(FORMAT)
+            return msg
+        else:
+            return None
+    
+    # Determine what to do after client comes
+    def handle_client(self, conn, addr):
+        print(f'[NEW CLIENT] {addr} connected')
+
+        connected = True
+        while connected:
+            try:
+                # Get message
+                msg = self.recieve(conn)
                 print(f'[{addr}] {msg}')
 
                 # Send the client a confirmation that the message was recieved
-                conn.send(CONFIRM_RECIEVED_MESSAGE_LENGTH)
-                conn.send(CONFIRM_RECIEVED_MESSAGE)
+                self.send(conn, CONFIRM_RECIEVED_MESSAGE)
                 
                 if msg == DISCONNECT_MESSAGE:
                     connected = False
@@ -44,37 +77,34 @@ def handle_client(conn, addr):
                                            model_parameters['driver'],
                                            model_parameters['tire_selection'],
                                            model_parameters['percent'],
-                                           model_parameters['pit'])
+                                           model_parameters['pit']
+                                           )
                     
                     # Send results to client
-                    pit_stops_msg = ''.join([str(lap)+' ' for lap in pit_stops])
-                    pit_stops_msg = pit_stops_msg[:-1].encode(FORMAT)
-                    pit_stops_msg_length = str(len(pit_stops_msg)).encode(FORMAT)
-                    pit_stops_msg_length += b' ' * (HEADER - len(pit_stops_msg_length))
-                    conn.send(pit_stops_msg_length)
-                    conn.send(pit_stops_msg)
+                    pit_stops_msg = ' '.join([str(lap) for lap in pit_stops])
+                    self.send(conn, pit_stops_msg)
 
-        # Lost connection unexpectedly with client (program closed)
-        except ConnectionResetError:
-            print(f'[LOST CONNECTION] {addr}')
-            break
+            # Lost connection unexpectedly with client (program closed)
+            except ConnectionResetError:
+                print(f'[LOST CONNECTION] {addr}')
+                break
 
-    print(f'[ACTIVE CONNECTIONS] {threading.active_count()-2}')
-    conn.close()
+            except:
+                pass
+
+        print(f'[ACTIVE CONNECTIONS] {threading.active_count()-2}')
+        conn.close()
+
 
 if __name__ == '__main__':
-    with socket.socket() as server:
-        # Connect to server
-        server.bind((HOST, PORT))
-        print(f'[STARTING] Server is starting...')
-
-        # Start listening to server
-        server.listen()
-        print(f'[LISTENING] Server is listening on {HOST}:{PORT}')
+    with Server(HOST, PORT) as server:
 
         # Handle each client that comes
         while True:
-            conn, addr = server.accept()
-            thread = threading.Thread(target=handle_client, args=(conn, addr))
+            conn, addr = server.server.accept()
+            server.connections.append(conn)
+            thread = threading.Thread(target=server.handle_client,
+                                      args=(conn, addr)
+                                      )
             thread.start()
             print(f'[ACTIVE CONNECTIONS] {threading.active_count()-1}')
