@@ -1,13 +1,25 @@
 import sys
 import os
-from random import randint
+import fastf1
+import pandas as pd
 
 model_path = os.path.join(os.path.dirname(__file__), '..', 'modeling')
 sys.path.append(model_path)
 
 from model import ModelRunner
 
-#ver qndo passar a ultima volta
+def get_drivers():
+    return [ driver['Abbreviation'] for driver in fastf1._DRIVER_TEAM_MAPPING.values() ]
+
+def get_tracks():
+    total_laps = pd.read_pickle(f'{model_path}/model_total_laps.pkl')
+    return list(total_laps['Track'])
+
+def get_total_laps(track):
+    try:
+        return ModelRunner(track, 70).total_laps
+    except:
+        return None
 
 def call_model(track, driver, tire_selection, percent, pit=0):
     tire_types = {'S': 'SOFT',
