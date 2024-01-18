@@ -25,7 +25,7 @@ def call_model(track, driver, tire_selection, percent, pit=0):
     tire_selection_names = list(map(lambda tire: tire_types[tire], tire_selection))
     pit_laps = runner.predict(tire_selection_names, driver)
 
-    for i in range(pit_laps):
+    for i in range(len(pit_laps)):
         text += f'Tire {tire_selection[i]} should be changed on lap {pit_laps[i]} to tire {tire_selection[i+1]}.\n'
     print(text)
     
