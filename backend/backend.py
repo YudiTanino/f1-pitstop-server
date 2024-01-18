@@ -31,5 +31,8 @@ def call_model(track, driver, tire_selection, percent, pit=0):
     
     return pit_laps
 
+def get_total_laps(track):
+    return ModelRunner(track, 70).total_laps
+
 if __name__ == '__main__':
     call_model('Monaco', 'ALO', ['H', 'S', 'S', 'M', 'H'], 70)
