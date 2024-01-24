@@ -1,6 +1,8 @@
 import sys
 import os
+
 from random import randint
+
 import fastf1
 import pandas as pd
 
@@ -61,4 +63,5 @@ def call_model(track, driver, tire_selection, percent, pit=0):
     return pit_laps
 
 
-# callModel('Avarage', 'Monaco', ['H', 'S', 'S', 'M'])
+if __name__ == '__main__':
+    call_model('Monaco', 'ALO', ['H', 'S', 'S', 'M', 'H'], 70)

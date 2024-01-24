@@ -51,9 +51,10 @@ class Client():
     def call_model(self, track, driver, tire_selection, percent, pit=0):
         # Transform the parameters into a JSON and send as a string
         model_parameters = {
-            'model': model,
             'track': track,
+            'driver': driver,
             'tire_selection': tire_selection,
+            'percent': percent,
             'pit': pit
             }
         print(model_parameters)

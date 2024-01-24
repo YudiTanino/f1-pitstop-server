@@ -73,29 +73,17 @@ class Server():
                     model_parameters = eval(msg)
 
                     # Run model
-                    pit_stops = call_model(model_parameters['model'],
-                                           model_parameters['track'],
+                    pit_stops = call_model(model_parameters['track'],
+                                           model_parameters['driver'],
                                            model_parameters['tire_selection'],
-<<<<<<< Updated upstream
-                                           model_parameters['pit'])
-=======
                                            model_parameters['percent'],
                                            model_parameters['pit']
                                            )
->>>>>>> Stashed changes
                     
                     # Send results to client
                     pit_stops_msg = ' '.join([str(lap) for lap in pit_stops])
                     self.send(conn, pit_stops_msg)
 
-<<<<<<< Updated upstream
-        # Lost connection unexpectedly with client (program closed)
-        except ConnectionResetError:
-            print(f'[LOST CONNECTION] {addr}')
-            break
-    print(f'[ACTIVE CONNECTIONS] {threading.active_count()-2}')
-    conn.close()
-=======
             # Lost connection unexpectedly with client (program closed)
             except ConnectionResetError:
                 print(f'[LOST CONNECTION] {addr}')
@@ -103,8 +91,6 @@ class Server():
 
             except:
                 pass
->>>>>>> Stashed changes
-
         print(f'[ACTIVE CONNECTIONS] {threading.active_count()-2}')
         conn.close()
 
