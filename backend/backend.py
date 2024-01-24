@@ -1,12 +1,13 @@
 import sys
 import os
 
+from random import randint
+
 import fastf1
 import pandas as pd
 
 model_path = os.path.join(os.path.dirname(__file__), '..', 'modeling')
 sys.path.append(model_path)
-
 from model import ModelRunner
 
 

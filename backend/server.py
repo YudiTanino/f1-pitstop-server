@@ -91,7 +91,6 @@ class Server():
 
             except:
                 pass
-
         print(f'[ACTIVE CONNECTIONS] {threading.active_count()-2}')
         conn.close()
 
