@@ -25,9 +25,6 @@ class Client():
     def __exit__(self, exception_type, exception_value, exception_traceback):
         self.send(DISCONNECT_MESSAGE)
 
-<<<<<<< Updated upstream
-    def call_model(self, model, track, tire_selection, pit=0):
-=======
         try:
             server_confirmation_msg = self.recieve()
             print(f'[SERVER] {server_confirmation_msg}')
@@ -52,7 +49,6 @@ class Client():
             return None
 
     def call_model(self, track, driver, tire_selection, percent, pit=0):
->>>>>>> Stashed changes
         # Transform the parameters into a JSON and send as a string
         model_parameters = {
             'model': model,
