@@ -47,8 +47,87 @@ class Client():
             return msg
         else:
             return None
+        
+    def get_total_laps(self, track):
+        # Send the function to be run
+        self.send('get_total_laps')
+        try:
+            server_msg = self.recieve()
+            print(f'[SERVER] {server_msg}')
+        except:
+            pass
+        
+        # Send the parameter
+        print(track)
+        self.send(track)
+
+        # Recieve the first response (confirmation message)
+        try:
+            server_msg = self.recieve()
+            print(f'[SERVER] {server_msg}')
+        except:
+            pass
+
+        # Recieve the second response (results)
+        try:
+            total_laps = self.recieve()
+            print(f'[SERVER] Total laps: {total_laps}')
+        except:
+            total_laps = -1
+
+        return total_laps
+    
+    def get_tracks(self):
+        # Send the function to be run
+        self.send('get_tracks')
+        try:
+            server_msg = self.recieve()
+            print(f'[SERVER] {server_msg}')
+        except:
+            pass
+
+        # Recieve the response
+        try:
+            tracks_msg = self.recieve()
+
+            # str -> list
+            tracks = eval(tracks_msg)
+            print(f'[SERVER] Tracks: {tracks}')
+        except:
+            tracks = []
+        
+        return tracks
+
+    def get_drivers(self):
+        # Send the function to be run
+        self.send('get_drivers')
+        try:
+            server_msg = self.recieve()
+            print(f'[SERVER] {server_msg}')
+        except:
+            pass
+
+        # Recieve the response
+        try:
+            drivers_msg = self.recieve()
+
+            # str -> list
+            drivers = eval(drivers_msg)
+            print(f'[SERVER] Tracks: {drivers}')
+        except:
+            drivers = []
+        
+        return drivers
 
     def call_model(self, track, driver, tire_selection, percent, pit=0):
+        # Send the function to be run
+        self.send('call_model')
+        try:
+            server_msg = self.recieve()
+            print(f'[SERVER] {server_msg}')
+        except:
+            pass
+
         # Transform the parameters into a JSON and send as a string
         model_parameters = {
             'track': track,
@@ -60,17 +139,17 @@ class Client():
         print(model_parameters)
         self.send(model_parameters)
 
-        # Recieve the first responde (confirmation message)
+        # Recieve the first response (confirmation message)
         try:
             server_msg = self.recieve()
             print(f'[SERVER] {server_msg}')
         except:
             pass
 
-        # Recieve the second responde (results)
+        # Recieve the second response (results)
         try:
             pit_stops_msg = self.recieve()
-            pit_stops = list(map(int, pit_stops_msg.split()))
+            pit_stops = eval(pit_stops_msg)
             print(f'[SERVER] Pit stop laps: {pit_stops}')
         except:
             pit_stops = [-1]*len(tire_selection)
@@ -83,7 +162,13 @@ if __name__ == '__main__':
         msg = 'a'
         while msg != DISCONNECT_MESSAGE:
             msg = input('Write your message: ')
-            if msg is not None:
-                print(c.call_model('Tire Life', 'Monaco', ['H', 'S', 'H'], 5))
+            if msg == '1':
+                print(c.call_model('Monaco', 'VER', ['H', 'S', 'H'], 50))
+            elif msg == '2':
+                print(c.get_total_laps('Monaco'))
+            elif msg == '3':
+                print(c.get_tracks())
+            elif msg == '4':
+                print(c.get_drivers())
             else:
                 msg = DISCONNECT_MESSAGE

@@ -1,7 +1,7 @@
 import socket
 import threading
 
-from backend import call_model
+from backend import call_model, get_drivers, get_total_laps, get_tracks
 
 # Connection constants
 HOST = socket.gethostbyname(socket.gethostname())
@@ -13,7 +13,7 @@ FORMAT = 'utf-8'
 
 # Default messages
 DISCONNECT_MESSAGE = '!DISCONNECT'
-CONFIRM_RECIEVED_MESSAGE = 'Message recieved. Waiting for the model to run.'
+CONFIRM_RECIEVED_MESSAGE = 'Message recieved'
 
 
 class Server():
@@ -51,6 +51,37 @@ class Server():
             return msg
         else:
             return None
+        
+    def get_total_laps(self, conn, track):
+        total_laps = get_total_laps(track)
+        self.send(conn, total_laps)
+        print(f'[OUTPUT] {total_laps}')
+    
+    def get_tracks(self, conn):
+        tracks = get_tracks()
+        self.send(conn, tracks)
+        print(f'[OUTPUT] {tracks}')
+    
+    def get_drivers(self, conn):
+        drivers = get_drivers()
+        self.send(conn, drivers)
+        print(f'[OUTPUT] {drivers}')
+        
+    def call_model(self, conn, msg):
+        # model_parameters: str -> dict
+        model_parameters = eval(msg)
+
+        # Run model
+        pit_stops = call_model(model_parameters['track'],
+                               model_parameters['driver'],
+                               model_parameters['tire_selection'],
+                               model_parameters['percent'],
+                               model_parameters['pit']
+                               )
+        
+        # Send results to client
+        self.send(conn, str(pit_stops))
+        print(f'[OUTPUT] {pit_stops}')
     
     # Determine what to do after client comes
     def handle_client(self, conn, addr):
@@ -59,30 +90,44 @@ class Server():
         connected = True
         while connected:
             try:
-                # Get message
-                msg = self.recieve(conn)
-                print(f'[{addr}] {msg}')
+                # Recieve the function to call
+                fun = self.recieve(conn)
+                print(f'[{addr}] {fun}')
 
                 # Send the client a confirmation that the message was recieved
                 self.send(conn, CONFIRM_RECIEVED_MESSAGE)
                 
-                if msg == DISCONNECT_MESSAGE:
+                if fun == DISCONNECT_MESSAGE:
                     connected = False
-                else:
-                    # model_parameters: str -> dict
-                    model_parameters = eval(msg)
 
-                    # Run model
-                    pit_stops = call_model(model_parameters['track'],
-                                           model_parameters['driver'],
-                                           model_parameters['tire_selection'],
-                                           model_parameters['percent'],
-                                           model_parameters['pit']
-                                           )
-                    
-                    # Send results to client
-                    pit_stops_msg = ' '.join([str(lap) for lap in pit_stops])
-                    self.send(conn, pit_stops_msg)
+                elif fun == 'call_model':
+                    # Recieve the json parameters
+                    msg = self.recieve(conn)
+                    print(f'[{addr}] {msg}')
+                    self.send(conn, CONFIRM_RECIEVED_MESSAGE)
+
+                    # Run the model
+                    self.call_model(conn, msg)
+
+                elif fun == 'get_total_laps':
+                    # Recieve the parameters
+                    track = self.recieve(conn)
+                    print(f'[{addr}] {track}')
+                    self.send(conn, CONFIRM_RECIEVED_MESSAGE)
+
+                    # Run the function
+                    self.get_total_laps(conn, track)
+
+                elif fun == 'get_tracks':
+                    # Run the function
+                    self.get_tracks(conn)
+
+                elif fun == 'get_drivers':
+                    # Run the function
+                    self.get_drivers(conn)
+
+                else:
+                    print('Unknown function')
 
             # Lost connection unexpectedly with client (program closed)
             except ConnectionResetError:
@@ -91,6 +136,7 @@ class Server():
 
             except:
                 pass
+            
         print(f'[ACTIVE CONNECTIONS] {threading.active_count()-2}')
         conn.close()
 
