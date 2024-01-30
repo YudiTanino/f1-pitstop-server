@@ -28,8 +28,8 @@ class Client():
         try:
             server_confirmation_msg = self.recieve()
             print(f'[SERVER] {server_confirmation_msg}')
-        except:
-            pass
+        except Exception as err:
+            print(f"Unexpected {err}, {type(err)}")
         
         self.client.close()
     
@@ -54,8 +54,8 @@ class Client():
         try:
             server_msg = self.recieve()
             print(f'[SERVER] {server_msg}')
-        except:
-            pass
+        except Exception as err:
+            print(f"Unexpected {err=}, {type(err)=}")
         
         # Send the parameter
         print(track)
@@ -65,14 +65,15 @@ class Client():
         try:
             server_msg = self.recieve()
             print(f'[SERVER] {server_msg}')
-        except:
-            pass
+        except Exception as err:
+            print(f"Unexpected {err=}, {type(err)=}")
 
         # Recieve the second response (results)
         try:
             total_laps = self.recieve()
             print(f'[SERVER] Total laps: {total_laps}')
-        except:
+        except Exception as err:
+            print(f"Unexpected {err=}, {type(err)=}")
             total_laps = -1
 
         return total_laps
@@ -83,8 +84,8 @@ class Client():
         try:
             server_msg = self.recieve()
             print(f'[SERVER] {server_msg}')
-        except:
-            pass
+        except Exception as err:
+            print(f"Unexpected {err=}, {type(err)=}")
 
         # Recieve the response
         try:
@@ -93,7 +94,8 @@ class Client():
             # str -> list
             tracks = eval(tracks_msg)
             print(f'[SERVER] Tracks: {tracks}')
-        except:
+        except Exception as err:
+            print(f"Unexpected {err=}, {type(err)=}")
             tracks = []
         
         return tracks
@@ -104,8 +106,9 @@ class Client():
         try:
             server_msg = self.recieve()
             print(f'[SERVER] {server_msg}')
-        except:
-            pass
+        except Exception as err:
+            print(f"Unexpected {err=}, {type(err)=}")
+            
 
         # Recieve the response
         try:
@@ -114,19 +117,37 @@ class Client():
             # str -> list
             drivers = eval(drivers_msg)
             print(f'[SERVER] Tracks: {drivers}')
-        except:
+        except Exception as err:
+            print(f"Unexpected {err=}, {type(err)=}")
             drivers = []
+            
         
         return drivers
 
     def call_model(self, track, driver, tire_selection, percent, pit=0):
+        # Validate data
+        errors = []
+        if track == 'Select track':
+            errors.append('Track')
+        if driver == 'Select driver':
+            errors.append('Driver')
+        if len(tire_selection) == 0:
+            errors.append('Tires')
+        for i in range(len(tire_selection)):
+            if tire_selection[i] == 'Select option':
+                errors.append(f'Tire_{i}')
+        
+        if len(errors) != 0:
+            raise ValueError('Missing values', errors)
+
         # Send the function to be run
         self.send('call_model')
         try:
             server_msg = self.recieve()
             print(f'[SERVER] {server_msg}')
-        except:
-            pass
+        except Exception as err:
+            print(f"Unexpected {err=}, {type(err)=}")
+            
 
         # Transform the parameters into a JSON and send as a string
         model_parameters = {
@@ -143,16 +164,19 @@ class Client():
         try:
             server_msg = self.recieve()
             print(f'[SERVER] {server_msg}')
-        except:
-            pass
+        except Exception as err:
+            print(f"Unexpected {err=}, {type(err)=}")
+            
 
         # Recieve the second response (results)
         try:
             pit_stops_msg = self.recieve()
             pit_stops = eval(pit_stops_msg)
             print(f'[SERVER] Pit stop laps: {pit_stops}')
-        except:
+        except Exception as err:
+            print(f"Unexpected {err=}, {type(err)=}")
             pit_stops = [-1]*len(tire_selection)
+            
         
         return pit_stops
     
