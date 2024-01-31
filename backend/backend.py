@@ -45,22 +45,20 @@ def call_model(track, driver, tire_selection, percent, pit=0):
 
     text1 = f'\n\nPredicting the durability of the tires {tire_selection} at '\
          + f'{track} for driver {driver}\n\n'
-    print(text1)
 
     pit_laps = runner.predict(tire_selection_names, driver)
-    print(pit_laps)
     
     text = ''
+    warning = ''
     for i, pit in enumerate(pit_laps):
         if pit < last_lap:
             text += f'Tire {tire_selection[i]} should be changed on lap '\
                   + f'{pit}/{last_lap} to tire {tire_selection[i+1]}.\n'
         else:
-            text += f'WARNING: The race will be finished before changing tire'\
+            warning += f'WARNING: The race will be finished before changing tire'\
                   + f' {tire_selection[i]} to tire {tire_selection[i+1]}.\n'
-    print(text)
     
-    return pit_laps
+    return pit_laps, text1, text, warning
 
 
 if __name__ == '__main__':
