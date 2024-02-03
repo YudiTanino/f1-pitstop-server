@@ -72,16 +72,19 @@ class Server():
         model_parameters = eval(msg)
 
         # Run model
-        pit_stops = call_model(model_parameters['track'],
-                               model_parameters['driver'],
-                               model_parameters['tire_selection'],
-                               model_parameters['percent'],
-                               model_parameters['pit']
-                               )
-        
-        # Send results to client
-        self.send(conn, str(pit_stops))
-        print(f'[OUTPUT] {pit_stops}')
+        try:
+            output = call_model(model_parameters['track'],
+                                model_parameters['driver'],
+                                model_parameters['tire_selection'],
+                                model_parameters['percent'],
+                                model_parameters['pit']
+                                )
+        except KeyError as e:
+            print(f'[ERROR] No available data for tire: {e}')
+            self.send(conn, f'ValueError({e})')
+        # Send output to client
+        self.send(conn, str(output))
+        print(f'[OUTPUT] {output}')
     
     # Determine what to do after client comes
     def handle_client(self, conn, addr):
@@ -133,7 +136,6 @@ class Server():
             except ConnectionResetError:
                 print(f'[LOST CONNECTION] {addr}')
                 break
-
             except:
                 pass
             

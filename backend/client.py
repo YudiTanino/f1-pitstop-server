@@ -125,21 +125,9 @@ class Client():
         return drivers
 
     def call_model(self, track, driver, tire_selection, percent, pit=0):
-        # Validate data
-        errors = []
-        if track == 'Select track':
-            errors.append('Track')
-        if driver == 'Select driver':
-            errors.append('Driver')
-        if len(tire_selection) == 0:
-            errors.append('Tires')
-        for i in range(len(tire_selection)):
-            if tire_selection[i] == 'Select option':
-                errors.append(f'Tire_{i}')
+        if len(tire_selection) == 1:
+            return [[], '', '', "WARNING: There aren't any changes to calculate."]
         
-        if len(errors) != 0:
-            raise ValueError('Missing values', errors)
-
         # Send the function to be run
         self.send('call_model')
         try:
@@ -148,7 +136,6 @@ class Client():
         except Exception as err:
             print(f"Unexpected {err=}, {type(err)=}")
             
-
         # Transform the parameters into a JSON and send as a string
         model_parameters = {
             'track': track,
@@ -170,15 +157,28 @@ class Client():
 
         # Recieve the second response (results)
         try:
-            pit_stops_msg = self.recieve()
-            pit_stops = eval(pit_stops_msg)
-            print(f'[SERVER] Pit stop laps: {pit_stops}')
-        except Exception as err:
-            print(f"Unexpected {err=}, {type(err)=}")
-            pit_stops = [-1]*len(tire_selection)
+            output_msg = self.recieve()
+            output = eval(output_msg)
+
+            # Check if server sent an exception
+            if isinstance(output, Exception):
+                print(f"Unexpected {output=}, {type(output)=}")
+                raise output
+            print(f'[SERVER] Output: {output}')
+
+        except ValueError as e:
+            print(f'[ERROR] No available data for tire: {e}')
+            output = [[-1]*len(tire_selection),
+                      f"The driver {driver} doesn't have\n"+
+                      f"available data at {track} about tire: {e}",
+                      '', '']
+        except Exception as e:
+            print(f"Unexpected {e=}, {type(e)=}")
+            output = [[-1]*len(tire_selection),
+                      '', f"Unexpected {e=}, {type(e)=}", '']
             
         
-        return pit_stops
+        return output
     
     
 if __name__ == '__main__':

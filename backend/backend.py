@@ -1,8 +1,6 @@
 import sys
 import os
 
-from random import randint
-
 import fastf1
 import pandas as pd
 
@@ -11,11 +9,22 @@ sys.path.append(model_path)
 from model import ModelRunner
 
 
-def get_drivers():
+def get_drivers(abbreviation=False):
     drivers_data = fastf1._DRIVER_TEAM_MAPPING.values()
-    drivers = [ driver['Abbreviation'] for driver in drivers_data ]
+    drivers = []
+    for driver in drivers_data:
+        if abbreviation:
+            drivers.append(driver['Abbreviation'])
+        else:
+            drivers.append(f"{driver['FirstName']} {driver['LastName']}")
     drivers.sort()
     return drivers
+
+def get_driver_abbreviation(name):
+    drivers_data = fastf1._DRIVER_TEAM_MAPPING.values()
+    for driver in drivers_data:
+        if f"{driver['FirstName']} {driver['LastName']}" == name:
+            return driver['Abbreviation']
 
 
 def get_tracks():
@@ -27,7 +36,7 @@ def get_tracks():
 
 def get_total_laps(track):
     try:
-        return ModelRunner(track, 70).total_laps
+        return ModelRunner(track).total_laps
     except:
         return ''
 
@@ -44,9 +53,14 @@ def call_model(track, driver, tire_selection, percent, pit=0):
     last_lap = runner.getGPTotalLaps()
 
     text1 = f'\n\nPredicting the durability of the tires {tire_selection} at '\
-         + f'{track} for driver {driver}\n\n'
+          + f'{track} for driver {driver}\n\n'
 
-    pit_laps = runner.predict(tire_selection_names, driver)
+    if get_driver_abbreviation(driver):
+        pit_laps = runner.predict(tire_selection_names,
+                                get_driver_abbreviation(driver)
+                                )
+    else:
+        pit_laps = runner.predict(tire_selection_names, driver)
     
     text = ''
     warning = ''
@@ -58,8 +72,8 @@ def call_model(track, driver, tire_selection, percent, pit=0):
             warning += f'WARNING: The race will be finished before changing tire'\
                   + f' {tire_selection[i]} to tire {tire_selection[i+1]}.\n'
     
-    return pit_laps, text1, text, warning
+    return list(pit_laps), text1, text, warning
 
 
 if __name__ == '__main__':
-    call_model('Monaco', 'ALO', ['H', 'S', 'S', 'M', 'H'], 70)
+    print(call_model('Hockenheim', 'STR', ['H', 'S'], 0))
