@@ -14,19 +14,33 @@ DISCONNECT_MESSAGE = '!DISCONNECT'
 
 class Client():
 
-    # Connect the client
     def __init__(self, host, port):
+        """
+        Initializes and connects the client
+
+        :param host: Address where the server is hosted
+        :param port: Port used to communicate with the server
+        """
         self.client = socket.socket()
         self.client.connect((host, port))
 
     def __enter__(self):
+        """
+        Creates an instance to use on with-statement contexts
+
+        :return: Instance of the client
+        """
         return self
     
     def __exit__(self, exception_type, exception_value, exception_traceback):
+        """
+        Disconnects the client when leaving with-statement contexts
+        """
         self.send(DISCONNECT_MESSAGE)
 
         try:
-            server_confirmation_msg = self.recieve()
+            # Get confirmation message from server
+            server_confirmation_msg = self.receive()
             print(f'[SERVER] {server_confirmation_msg}')
         except Exception as err:
             print(f"Unexpected {err}, {type(err)}")
@@ -34,109 +48,144 @@ class Client():
         self.client.close()
     
     def send(self, message):
+        """
+        Sends a message to the server
+
+        :param message: Message to send
+        """
+        # The receiver needs to allocate memory to receive the message.
+        # As the messages have different lengths, the function sends a first
+        # message (length 'HEADER') including the length of the real message.
+        
+        # Encodes the message and its length
         msg = str(message).encode(FORMAT)
         msg_length = str(len(msg)).encode(FORMAT)
         msg_length += b' ' * (HEADER - len(msg_length))
+
+        # Sends the length and the message
         self.client.send(msg_length)
         self.client.send(msg)
     
-    def recieve(self):
+    def receive(self):
+        """
+        Receives a message from the server
+
+        :return: If the the communication fails or the length of the
+                 message is not received:
+                    - None
+                 If the communication succeds:
+                    - Str => Message sent by the server
+        """
+        # The receiver needs to allocate memory to receive the message.
+        # As the messages have different lengths, the function receives a first
+        # message (length 'HEADER') including the length of the real message.
+
+        # Receives and decodes the length of the message
         msg_length = self.client.recv(HEADER).decode(FORMAT)
-        if msg_length is not None:
+        try:
+            # Receives and decodes the message
             msg = self.client.recv(int(msg_length)).decode(FORMAT)
             return msg
-        else:
+        except:
             return None
         
     def get_total_laps(self, track):
-        # Send the function to be run
+        """
+        Gets the total laps of the selected track
+
+        :param track: Str of the name of the track
+        :return: Int of the total amount of laps
+        """
+        # Sends to the server the function to be run and gets a confirmation
         self.send('get_total_laps')
-        try:
-            server_msg = self.recieve()
-            print(f'[SERVER] {server_msg}')
-        except Exception as err:
-            print(f"Unexpected {err=}, {type(err)=}")
+        server_confirmation_msg = self.receive()
+        print(f'[SERVER] {server_confirmation_msg}')
         
-        # Send the parameter
-        print(track)
+        # Sends the parameter of the backend function and gets a confirmation
         self.send(track)
+        print(track)
+        server_confirmation_msg = self.receive()
+        print(f'[SERVER] {server_confirmation_msg}')
 
-        # Recieve the first response (confirmation message)
-        try:
-            server_msg = self.recieve()
-            print(f'[SERVER] {server_msg}')
-        except Exception as err:
-            print(f"Unexpected {err=}, {type(err)=}")
-
-        # Recieve the second response (results)
-        try:
-            total_laps = self.recieve()
-            print(f'[SERVER] Total laps: {total_laps}')
-        except Exception as err:
-            print(f"Unexpected {err=}, {type(err)=}")
-            total_laps = -1
+        # Receives the response
+        total_laps = self.receive()
+        print(f'[SERVER] Total laps: {total_laps}')
 
         return total_laps
     
     def get_tracks(self):
-        # Send the function to be run
+        """
+        Gets all the available tracks
+
+        :return: List[Str] of the track names
+        """
+        # Sends to the server the function to be run and gets a confirmation
         self.send('get_tracks')
-        try:
-            server_msg = self.recieve()
-            print(f'[SERVER] {server_msg}')
-        except Exception as err:
-            print(f"Unexpected {err=}, {type(err)=}")
+        server_confirmation_msg = self.receive()
+        print(f'[SERVER] {server_confirmation_msg}')
 
-        # Recieve the response
+        # Receive the response
+        tracks_msg = self.receive()
         try:
-            tracks_msg = self.recieve()
-
-            # str -> list
+            # Transforms the string of the list into a real list
             tracks = eval(tracks_msg)
             print(f'[SERVER] Tracks: {tracks}')
         except Exception as err:
+            # In case any error occurs, returns an empty list
             print(f"Unexpected {err=}, {type(err)=}")
             tracks = []
-        
         return tracks
 
     def get_drivers(self):
-        # Send the function to be run
+        """
+        Gets all the available drivers
+
+        :return: List[Str] of the drivers names
+        """
+        # Sends to the server the function to be run and gets a confirmation
         self.send('get_drivers')
-        try:
-            server_msg = self.recieve()
-            print(f'[SERVER] {server_msg}')
-        except Exception as err:
-            print(f"Unexpected {err=}, {type(err)=}")
+        server_confirmation_msg = self.receive()
+        print(f'[SERVER] {server_confirmation_msg}')
             
-
-        # Recieve the response
+        # Receive the response
+        drivers_msg = self.receive()
         try:
-            drivers_msg = self.recieve()
-
-            # str -> list
+            # Transforms the string of the list into a real list
             drivers = eval(drivers_msg)
             print(f'[SERVER] Tracks: {drivers}')
+
         except Exception as err:
+            # In case any error occurs, returns an empty list
             print(f"Unexpected {err=}, {type(err)=}")
             drivers = []
             
-        
         return drivers
 
     def call_model(self, track, driver, tire_selection, percent, pit=0):
-        if len(tire_selection) == 1:
-            return [[], '', '', "WARNING: There aren't any changes to calculate."]
+        """
+        Calls the model to run the prediction of the pit stops
         
-        # Send the function to be run
+        :param track: Str of the name of the track
+        :param driver: Str of the name of the driver
+        :param tire_selection: List[Str] of tires
+                               (Possible values: 'S', 'M', 'H')
+        :param percet: Defines the percentile of the distribution that will be
+                       used by the model when getting expected tire life (Int)
+        :param pit: Int of the next intended pit stop lap (optional)
+        :return: List[Int] of the predicted pit stop laps
+        """
+        # With only 1 tire, there is no prediction, because there will not be
+        # any pit stop
+        if len(tire_selection) == 1:
+            return [[], '', '',
+                    "WARNING: There aren't any changes to calculate."]
+        
+        # Sends to the server the function to be run and gets a confirmation
         self.send('call_model')
-        try:
-            server_msg = self.recieve()
-            print(f'[SERVER] {server_msg}')
-        except Exception as err:
-            print(f"Unexpected {err=}, {type(err)=}")
+        server_confirmation_msg = self.receive()
+        print(f'[SERVER] {server_confirmation_msg}')
             
-        # Transform the parameters into a JSON and send as a string
+        # Transforms the parameters into a JSON, sends it and gets confirmation
         model_parameters = {
             'track': track,
             'driver': driver,
@@ -146,42 +195,41 @@ class Client():
             }
         print(model_parameters)
         self.send(model_parameters)
+        server_confirmation_msg = self.receive()
+        print(f'[SERVER] {server_confirmation_msg}')
 
-        # Recieve the first response (confirmation message)
+        # Receives the results
         try:
-            server_msg = self.recieve()
-            print(f'[SERVER] {server_msg}')
-        except Exception as err:
-            print(f"Unexpected {err=}, {type(err)=}")
-            
-
-        # Recieve the second response (results)
-        try:
-            output_msg = self.recieve()
+            # Transforms the results string of the list into a real list.
+            # In case of an error, the string contains an exception
+            output_msg = self.receive()
             output = eval(output_msg)
 
             # Check if server sent an exception
             if isinstance(output, Exception):
-                print(f"Unexpected {output=}, {type(output)=}")
+                print(f"Exception {output=}, {type(output)=}")
                 raise output
             print(f'[SERVER] Output: {output}')
 
+        # In case any error occurs, returns a list filled with -1
         except ValueError as e:
-            print(f'[ERROR] No available data for tire: {e}')
-            output = [[-1]*len(tire_selection),
-                      f"The driver {driver} doesn't have\n"+
-                      f"available data at {track} about tire: {e}",
-                      '', '']
+            # ValueError will happen in case the tire is not available in
+            # the database for the specified parameters.
+            text = f"The driver {driver} doesn't have\n available data at "\
+                 + f"{track} about tire: {e}"
+            print(text)
+            output = [[-1]*len(tire_selection), text, '', '']
+
         except Exception as e:
-            print(f"Unexpected {e=}, {type(e)=}")
-            output = [[-1]*len(tire_selection),
-                      '', f"Unexpected {e=}, {type(e)=}", '']
-            
-        
+            text = f"Unexpected {e=}, {type(e)=}"
+            print(text)
+            output = [[-1]*len(tire_selection), text, '', '']
+
         return output
     
     
 if __name__ == '__main__':
+    # Test cases for all functions
     with Client(HOST, PORT) as c:
         msg = 'a'
         while msg != DISCONNECT_MESSAGE:
