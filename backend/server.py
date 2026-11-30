@@ -1,5 +1,6 @@
 import socket
 import threading
+import json
 
 from backend import call_model, get_drivers, get_total_laps, get_tracks
 
@@ -112,7 +113,7 @@ class Server():
         """
         # Gets the output from the backend and sends to the client
         tracks = get_tracks()
-        self.send(conn, tracks)
+        self.send(conn, json.dumps(tracks))
         print(f'[OUTPUT] {tracks}')
     
     def get_drivers(self, conn):
@@ -123,7 +124,7 @@ class Server():
         """
         # Gets the output from the backend and sends to the client
         drivers = get_drivers()
-        self.send(conn, drivers)
+        self.send(conn, json.dumps(drivers))
         print(f'[OUTPUT] {drivers}')
         
     def call_model(self, conn, msg):
@@ -134,7 +135,7 @@ class Server():
         :param msg: Str of message from the client with the parameters (JSON)
         """
         # Transforms the message string (JSON) into a dict
-        model_parameters = eval(msg)
+        model_parameters = json.loads(msg)
 
         # Runs the model
         try:
@@ -145,20 +146,22 @@ class Server():
                                 model_parameters['pit']
                                 )
         except KeyError as e:
-            # ValueError will happen in case the tire is not available in
+            # KeyError will happen in case the tire is not available in
             # the database for the specified parameters.
-            # Re-raises the exception to the client
+            # Raises the ValueError to the client
             print(f'[ERROR] No available data for tire: {e}')
-            self.send(conn, f'ValueError({e})')
+            self.send(conn, json.dumps({'error': 'ValueError',
+                                        'message': str(e)}))
             return
         except Exception as e:
             text = f"[ERROR] Unexpected {e=}, {type(e)=}"
             print(text)
-            self.send(conn, f'{type(e).__name__}({e})')
+            self.send(conn, json.dumps({'error': type(e).__name__,
+                                        'message': str(e)}))
             return
         
         # Sends output to client
-        self.send(conn, str(output))
+        self.send(conn, json.dumps(output))
         print(f'[OUTPUT] {output}')
     
     def handle_client(self, conn, addr):

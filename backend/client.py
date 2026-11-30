@@ -1,4 +1,6 @@
 import socket
+import json
+import builtins
 
 # Connection constants
 HOST = socket.gethostbyname(socket.gethostname())
@@ -128,7 +130,7 @@ class Client():
         tracks_msg = self.receive()
         try:
             # Transforms the string of the list into a real list
-            tracks = eval(tracks_msg)
+            tracks = json.loads(tracks_msg)
             print(f'[SERVER] Tracks: {tracks}')
         except Exception as err:
             # In case any error occurs, returns an empty list
@@ -151,8 +153,8 @@ class Client():
         drivers_msg = self.receive()
         try:
             # Transforms the string of the list into a real list
-            drivers = eval(drivers_msg)
-            print(f'[SERVER] Tracks: {drivers}')
+            drivers = json.loads(drivers_msg)
+            print(f'[SERVER] Drivers: {drivers}')
 
         except Exception as err:
             # In case any error occurs, returns an empty list
@@ -169,7 +171,7 @@ class Client():
         :param driver: Str of the name of the driver
         :param tire_selection: List[Str] of tires
                                (Possible values: 'S', 'M', 'H')
-        :param percet: Defines the percentile of the distribution that will be
+        :param percent: Defines the percentile of the distribution that will be
                        used by the model when getting expected tire life (Int)
         :param pit: Int of the next intended pit stop lap (optional)
         :return: List[Int] of the predicted pit stop laps
@@ -194,21 +196,25 @@ class Client():
             'pit': pit
             }
         print(model_parameters)
-        self.send(model_parameters)
+        self.send(json.dumps(model_parameters))
         server_confirmation_msg = self.receive()
         print(f'[SERVER] {server_confirmation_msg}')
 
         # Receives the results
         try:
-            # Transforms the results string of the list into a real list.
-            # In case of an error, the string contains an exception
+            # Transforms the results (JSON) list into a list.
+            # In case of an error, the server sends a dict with the Exception
             output_msg = self.receive()
-            output = eval(output_msg)
+            output = json.loads(output_msg)
 
             # Check if server sent an exception
-            if isinstance(output, Exception):
-                print(f"Exception {output=}, {type(output)=}")
-                raise output
+            if isinstance(output, dict):
+                print(f"Exception {output}, {output['error']}")
+                exc_type = getattr(builtins, output['error'], None)
+                if (isinstance(exc_type, type)
+                    and issubclass(exc_type, Exception)):
+                    raise exc_type(output['message'])
+                raise RuntimeError(f"{output['error']}: {output['message']}")
             print(f'[SERVER] Output: {output}')
 
         # In case any error occurs, returns a list filled with -1
